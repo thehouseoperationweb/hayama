@@ -145,6 +145,33 @@ input[type="text"]:focus, input[type="date"]:focus { border-color:var(--accent);
 ::-webkit-scrollbar { width: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+.hot-guide{margin:14px 0 6px;padding:14px;border:2px solid #c41d20;border-radius:14px;background:#fff9f6;color:#29211d;line-height:1.55;font-size:14px}
+.hot-guide h3{margin:0;text-align:center;font-size:26px;line-height:1.3;color:#c00000;font-weight:900}
+.hot-guide strong{display:block;text-align:center;font-size:17px;color:#ab1010;margin:5px 0 10px}
+.hot-guide p{margin:8px 0 0}
+.hot-compare{display:grid;grid-template-columns:1.38fr 1fr;gap:8px;margin-top:10px}
+.hot-compare figure{margin:0;padding:8px 4px;background:white;border-radius:9px;border:1px solid #e6ddd6;text-align:center;min-width:0}
+.hot-compare figcaption{font-size:13px}
+.hot-compare b{display:block;color:#b51a18;font-size:16px}
+.hot-compare figure+figure b{color:#116544}
+.hot-display{height:clamp(100px,30vw,150px);display:flex;align-items:center;justify-content:center;margin-bottom:6px}
+.hot-panel{position:relative;width:100%;max-width:220px;aspect-ratio:1.65;overflow:hidden;border-radius:5px}
+.hot-panel img{position:absolute;top:-57%;left:-47%;width:197%;max-width:none;height:auto}
+.hot-panel:after{content:"";position:absolute;left:25%;top:18%;width:19%;height:60%;box-sizing:border-box;border:3px solid #e01919;border-radius:6px}
+.hot-full{height:82%;width:auto}
+.opt{font-size:11px;color:#544c42;background:#efece4;border-radius:4px;padding:2px 5px}
+.sheet-photos{grid-template-columns:1fr}
+.sheet-photos .ph-item{text-align:left;font-size:13px;padding:10px 12px}
+.area-btn{max-width:100%;white-space:normal}
+#incomplete-popup{position:fixed;inset:0;background:#0006;z-index:9999;align-items:center;justify-content:center;padding:18px}
+#incomplete-popup section{width:min(400px,100%);background:white;color:#242220;padding:20px;border-radius:16px}
+#incomplete-popup textarea{width:100%;font-size:16px;padding:10px;margin:12px 0}
+#incomplete-popup button{padding:10px 14px;cursor:pointer;border-radius:8px;border:1px solid #ddd}
+.ci:not(.done) .first-check{font-weight:700;color:#b01919}
+.hot-guide strong{font-size:16px;text-wrap:balance}
+.hot-guide{padding:12px}
+.hot-compare figcaption{font-size:12px}
 </style>
 </head>
 <body>
@@ -293,7 +320,7 @@ input[type="text"]:focus, input[type="date"]:focus { border-color:var(--accent);
       </div>
       <div class="metrics">
         <div class="mc"><div class="ml">送信済み</div><div class="mv g" id="hq-sent">0/0</div></div>
-        <div class="mc"><div class="ml">全体進捗</div><div class="mv" id="hq-prog">0%</div></div>
+        <div class="mc"><div class="ml">全体進捗（任意含む）</div><div class="mv" id="hq-prog">0%</div></div>
         <div class="mc"><div class="ml">要確認</div><div class="mv r" id="hq-flags">0</div></div>
       </div>
       <div id="hq-cards"></div>
@@ -346,7 +373,7 @@ const MIURA_TROUBLES = [
 ];
 const MIURA_PHOTOS = ['トイレ','キッチン','お風呂場','冷蔵庫','電子レンジ','アメニティ設置','テラス'];
 
-const PROPS = [
+const ORIGINAL_PROPS = [
   {
     id:'house', name:'🏠 THE HOUSE', area:'葉山',
     notice:'※私物・ペットボトルはテラスに置く。\nチェックイン説明：内鍵必須。エアコンリモコン・ジャグジー・電子レンジは同時使用不可。ジャグジーヒーターは使用時のみ。',
@@ -429,12 +456,1491 @@ const PROPS = [
   {id:'jogashima',     name:'🏰 MAISON 城ヶ島',                         area:'三浦', notice:'', photos:MIURA_PHOTOS, areas:MIURA_AREAS.map(a=>({...a,id:'jo_'+a.id})), troubles:MIURA_TROUBLES},
 ];
 
+const SHEETS = {
+ "beach": [
+  {
+   "id": "n26_beach_0",
+   "name": "全体 / はじめにチェック",
+   "items": [
+    "照明は切れていないか",
+    "エアコン作動チェック",
+    "給湯器作動チェック",
+    "プロジェクターチェック",
+    "バスルームのカビチェック（あればキッチンハイターをかけておく）"
+   ],
+   "optional": [],
+   "photo": [
+    4
+   ]
+  },
+  {
+   "id": "n26_beach_1",
+   "name": "駐車場 / 中庭",
+   "items": [
+    "門や門の鍵など破損はないか、ゴミが飛んできてないか",
+    "ターポリンの結束バンドが外れていないか",
+    "中庭倉庫内整頓されているか",
+    "中庭にゴミ、落ち葉はないか",
+    "定期的に草むしり"
+   ],
+   "optional": [],
+   "photo": []
+  },
+  {
+   "id": "n26_beach_2",
+   "name": "テラス・ビューバス",
+   "items": [
+    "破損はないか、ゴミが飛んできてないか",
+    "ジャグジーは洗って水滴拭き取ってあるか",
+    "ジャグジーのお湯が出るか",
+    "ジャグジー栓の確認",
+    "ジャグジーは動くか？",
+    "BBQコンロは綺麗か",
+    "窓は綺麗か、網戸に破損はないか",
+    "ジャグジーの裏にゴミは落ちていないか？（あまりにも汚かったら水で流すなども）"
+   ],
+   "optional": [],
+   "photo": [
+    1
+   ]
+  },
+  {
+   "id": "n26_beach_3",
+   "name": "1F ビューティルーム / ソファスペース / ベッドスペース",
+   "items": [
+    "テーブルの上のものをどかして拭き掃除はしたか？",
+    "ドライヤーは綺麗にしまってあるか（コードを綺麗に巻いておく）",
+    "綿棒、コットンの残量確認と補充",
+    "オブジェは綺麗においてあるか",
+    "ゴミ箱は空で綺麗か、袋がかかっているか",
+    "クッションは揃っているか、ソファは綺麗か、後ろにものは落ちてないか？",
+    "花瓶の水換え",
+    "灯油は補充されているか（冬季）",
+    "ベッドのクッションは汚れていないか？",
+    "ベッドのブランケットに髪の毛や犬の毛はついてないか？"
+   ],
+   "optional": [
+    7
+   ],
+   "photo": []
+  },
+  {
+   "id": "n26_beach_4",
+   "name": "バスルーム・洗面所",
+   "items": [
+    "バスタブ、床の水は拭き取ってあるか",
+    "排水溝は綺麗か、髪の毛がないか",
+    "シャワー、蛇口は綺麗に磨かれているか",
+    "バスルームのガラス、鏡は磨かれているか（鏡の歯磨き粉飛びチェック）",
+    "シャンプー、コンディショナー、ボディソープ、ハンドソープ、ボディローション残量確認と補充",
+    "タオル、バスマット、歯ブラシ、歯磨き粉は人数分用意されているか",
+    "洗面台周りは綺麗か",
+    "壁のカビはないか（あれば必ずカビキラーかキッチンハイター）"
+   ],
+   "optional": [],
+   "photo": [
+    6,
+    7
+   ]
+  },
+  {
+   "id": "n26_beach_5",
+   "name": "キッチン & カウンター",
+   "items": [
+    "シンク内、蛇口は綺麗か",
+    "排水溝の中綺麗か、ネットをかけてあるか",
+    "コーヒー豆、紅茶、砂糖、岩塩、ブラックペッパー、しょうゆの残量確認・補充",
+    "冷蔵庫の中身確認、綺麗か（野菜の破片やソース汚れは一切NG）",
+    "トースター、電子レンジ、コーヒーメーカーはきれいか",
+    "炊飯器、ホットプレート、IHは綺麗か",
+    "ケトル内に水は残ってないか",
+    "スポンジ、タオルは新しいものがセットしてあるか",
+    "食器用洗剤、ハンドソープ、アルコールスプレー、キッチンペーパーの残量確認・補充",
+    "ゴミ箱は空でゴミ袋かけてあるか、ゴミ箱本体・後ろは綺麗か",
+    "食器棚内、カトラリー引き出し、調理器具棚の中は整っているか",
+    "BBQ使用時のクーラーボックスやプラボックスはきれいか",
+    "カウンター、椅子は綺麗か",
+    "ホットプレートはちゃんと熱くなるか？"
+   ],
+   "optional": [
+    11
+   ],
+   "photo": [
+    0,
+    3
+   ]
+  },
+  {
+   "id": "n26_beach_6",
+   "name": "トイレ",
+   "items": [
+    "便器、手洗いスペース、床が綺麗か",
+    "トイレットペーパーの量は適切か（2/3以下は取り替える）",
+    "サニタリー入れは綺麗か、ゴミ袋がかかっているか",
+    "タオル、マットがセットされているか",
+    "洗面スペースは綺麗か（鏡に石鹸飛びが残ってないか？）",
+    "ゴミ箱は空で綺麗か、袋がかかっているか"
+   ],
+   "optional": [],
+   "photo": [
+    0
+   ]
+  },
+  {
+   "id": "n26_beach_7",
+   "name": "2階 ベッドスペース・その他",
+   "items": [
+    "ベッドのクッションは汚れていないか？",
+    "ベッドのブランケットに髪の毛や犬の毛はついてないか？",
+    "窓は綺麗か、窓の下部分に埃や虫の死骸がないか",
+    "iPad、スピーカー、プロジェクターなどは整頓されているか、充電はあるか",
+    "プロジェクターとiPad確認、各種アプリのログアウトは確認しているか",
+    "ソファーの隙間に物が落ちていないか、移動して清掃したか？",
+    "7名以上の場合、エキストラベットの準備はしてあるか",
+    "花瓶の水換え",
+    "吹き抜け部分のガラスは綺麗か",
+    "通路側のベッドの横のチェストの上に埃はかぶってないか？"
+   ],
+   "optional": [
+    6
+   ],
+   "photo": []
+  },
+  {
+   "id": "n26_beach_8",
+   "name": "階段",
+   "items": [
+    "髪の毛、埃、ゴミなど落ちてないか",
+    "ガラス部分は綺麗か"
+   ],
+   "optional": [],
+   "photo": []
+  },
+  {
+   "id": "n26_beach_9",
+   "name": "玄関",
+   "items": [
+    "玄関マットは綺麗か",
+    "人数分のスリッパが用意されているか",
+    "入り口チェスト内に予備のタオル、アメニティが適切な量用意されているか"
+   ],
+   "optional": [],
+   "photo": []
+  },
+  {
+   "id": "n26_beach_10",
+   "name": "全体 / 仕上げ",
+   "items": [
+    "窓ガラスは綺麗か",
+    "高いところに埃、蜘蛛の巣などないか",
+    "オブジェなどに埃がかぶってないか？",
+    "Wi-Fi、Bluetoothは正常か",
+    "ティッシュペーパーの残量確認",
+    "オプション（わんちゃん、BBQなど）がある場合用意してあるか",
+    "フロアにゴミ、髪の毛、埃が落ちていないか",
+    "コロコロ（ラグ、ソファ、ベッド）",
+    "殺虫剤はしっかり残量があるか？",
+    "マニュアルは適材適所に設置してあるか？",
+    "ファブリックスプレーはしたか？"
+   ],
+   "optional": [],
+   "photo": []
+  },
+  {
+   "id": "n26_beach_11",
+   "name": "オプション",
+   "items": [
+    "BBQセットは揃っているか？着火確認したか？",
+    "BBQや朝食の説明書はつけたか？",
+    "ペットの用意（エサ入れ、トイレ、セットボックス、ワンバーグ、注意書き）",
+    "毎週金曜日：排水溝パイプスルー実施（水回り全て）週に1回",
+    "エアコンのフィルター掃除",
+    "額入れサービス、花、ケーキなど漏れはないか？"
+   ],
+   "optional": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "photo": [
+    1,
+    2,
+    5
+   ]
+  },
+  {
+   "id": "n26_beach_12",
+   "name": "最後のチェック",
+   "items": [
+    "厳しい目線のお客さんの気持ちでチェックしましたか？",
+    "写真は撮影しましたか？（写真はメッセンジャーに投稿ください）",
+    "倉庫内整理整頓できているか？お客さんが見て問題ないレベルか？鍵はしてあるか？"
+   ],
+   "optional": [],
+   "photo": []
+  }
+ ],
+ "house": [
+  {
+   "id": "n26_house_0",
+   "name": "全体 / はじめにチェック",
+   "items": [
+    "照明は切れていないか",
+    "エアコン作動チェック",
+    "給湯器作動チェック",
+    "プロジェクターチェック",
+    "バスルームのカビチェック（あればキッチンハイターをかけておく）"
+   ],
+   "optional": [],
+   "photo": [
+    4
+   ]
+  },
+  {
+   "id": "n26_house_1",
+   "name": "駐車場",
+   "items": [
+    "外壁、扉など破損はないか、ゴミが飛んできてないか",
+    "ポストの郵便物移動（定期的にOTBポストへ移動）",
+    "倉庫内整理整頓できているか？お客さんが見て問題ないレベルか？"
+   ],
+   "optional": [
+    1
+   ],
+   "photo": []
+  },
+  {
+   "id": "n26_house_2",
+   "name": "テラス・ビューバス",
+   "items": [
+    "破損はないか、ゴミが飛んできてないか",
+    "ビューバスは洗って水滴拭き取ってあるか",
+    "ビューバスのお湯が出るか",
+    "ビューバス栓の確認",
+    "玄関照明、ビューバスのライトが点くか",
+    "BBQグッズ（コンロ、テーブルなど）は綺麗に仕舞われているか",
+    "蛇腹窓は綺麗か、サンはきれいか"
+   ],
+   "optional": [],
+   "photo": [
+    1
+   ]
+  },
+  {
+   "id": "n26_house_3",
+   "name": "リビング・ダイニング",
+   "items": [
+    "ダイニングテーブル、ローテーブルに指紋手垢などないか",
+    "窓のサンはきれいか（虫の死骸など注意）",
+    "エアコンのリモコンはあるか",
+    "花瓶の水換え",
+    "雨天時・雨天予報時の雨漏り対策（バスマットやバスタオルを予備で入り口に置いておく）",
+    "スリッパは人数分用意してあるか"
+   ],
+   "optional": [
+    4
+   ],
+   "photo": [
+    1
+   ]
+  },
+  {
+   "id": "n26_house_4",
+   "name": "キッチン",
+   "items": [
+    "シンク内、蛇口は綺麗か",
+    "排水溝の中綺麗か、ネットをかけてあるか",
+    "コーヒー豆、紅茶、砂糖、岩塩、ブラックペッパー、しょうゆの残量確認・補充",
+    "冷蔵庫の中身確認、綺麗か（細かいチリやソースのこびりつきはNG）",
+    "トースター、電子レンジ、コーヒーメーカーはきれいか",
+    "炊飯器、ホットプレート、IHは綺麗か、延長コードがあるか",
+    "ケトル内に水は残ってないか",
+    "スポンジ、タオルは新しいものがセットしてあるか",
+    "食器用洗剤、ハンドソープ、アルコールスプレー、キッチンペーパーの残量確認・補充",
+    "ゴミ箱は空でゴミ袋かけてあるか、ゴミ箱本体は綺麗か",
+    "食器棚内、シンク下、カトラリー引き出しの中は整っているか"
+   ],
+   "optional": [],
+   "photo": [
+    0
+   ]
+  },
+  {
+   "id": "n26_house_5",
+   "name": "トイレ",
+   "items": [
+    "便器、手洗いスペース、床が綺麗か",
+    "トイレットペーパーの量は適切か",
+    "サニタリー入れは綺麗か、ゴミ袋がかかっているか",
+    "タオル、マットがセットされているか",
+    "扉はスムーズに開くか（引っかかるようならシリコンスプレー）"
+   ],
+   "optional": [],
+   "photo": [
+    0
+   ]
+  },
+  {
+   "id": "n26_house_6",
+   "name": "階段",
+   "items": [
+    "髪の毛、埃、ゴミなど落ちてないか"
+   ],
+   "optional": [],
+   "photo": []
+  },
+  {
+   "id": "n26_house_7",
+   "name": "ベッドルーム",
+   "items": [
+    "ベッドのクッションは汚れていないか？",
+    "ベッドのブランケットに髪の毛や犬の毛はついてないか？",
+    "カーテン下、窓のサンは綺麗か",
+    "チェストの上、オブジェに埃はないか",
+    "チェスト内に予備のアメニティは適切な量セットしてあるか",
+    "エアコンのリモコンはあるか",
+    "ベッドサイドのiPad、スピーカー、プロジェクターなどは整頓されているか、充電はあるか",
+    "プロジェクター、iPad確認、各種アプリのログアウトは確認しているか",
+    "LEDキャンドルの電池確認",
+    "3名以上の場合、エキストラのマットレスや寝具は用意してあるか",
+    "加湿器に水は補充されているか（冬季限定）"
+   ],
+   "optional": [
+    9,
+    10
+   ],
+   "photo": []
+  },
+  {
+   "id": "n26_house_8",
+   "name": "バスルーム・洗面所",
+   "items": [
+    "バスタブ、床の水は拭き取ってあるか",
+    "排水溝は綺麗か、髪の毛がないか",
+    "シャワー、蛇口は綺麗に磨かれているか",
+    "バスルームのガラスは磨かれているか",
+    "シャンプー、コンディショナー、ボディソープ、ハンドソープ、ボディローション残量確認と補充",
+    "綿棒、コットン、歯磨き粉の残量確認と補充",
+    "タオル、バスマットは人数分用意されているか",
+    "歯ブラシ、コップは人数分用意されているか",
+    "ゴミ箱は空で綺麗か、袋がかかっているか",
+    "チェスト引き出しにドライヤー、マッサージチェアの説明書は整頓されて入っているか",
+    "洗面台の鏡は綺麗か（歯磨き粉などが飛んでないか？）",
+    "ホットプレートはちゃんと熱くなるか？"
+   ],
+   "optional": [],
+   "photo": [
+    5
+   ]
+  },
+  {
+   "id": "n26_house_9",
+   "name": "全体 / 仕上げ",
+   "items": [
+    "窓ガラスは綺麗か",
+    "高いところに埃、蜘蛛の巣などないか（絶対NG）",
+    "オブジェなどに埃がかぶってないか？",
+    "Wi-Fi、Bluetoothは正常か",
+    "ティッシュペーパーの残量確認",
+    "オプション（わんちゃん、BBQなど）がある場合用意してあるか",
+    "フロアにゴミ、髪の毛、埃が落ちていないか",
+    "コロコロ（ラグ、ソファ、ベッド）",
+    "殺虫剤はしっかり残量があるか？",
+    "マニュアルは適材適所に設置してあるか？",
+    "ファブリックスプレーはしたか？"
+   ],
+   "optional": [
+    5
+   ],
+   "photo": []
+  },
+  {
+   "id": "n26_house_10",
+   "name": "オプション",
+   "items": [
+    "BBQセットは揃っているか？着火確認したか？",
+    "BBQや朝食の説明書はつけたか？",
+    "ペットの用意（エサ入れ、トイレ、セットボックス、ワンバーグ、注意書き）",
+    "毎週金曜日：排水溝パイプスルー実施（水回り全て）週に1回",
+    "エアコンのフィルター掃除",
+    "額入れサービス、花、ケーキなど漏れはないか？"
+   ],
+   "optional": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "photo": [
+    0,
+    1,
+    5
+   ]
+  },
+  {
+   "id": "n26_house_11",
+   "name": "最後のチェック",
+   "items": [
+    "厳しい目線のお客さんの気持ちでチェックしましたか？",
+    "写真は撮影しましたか？（写真はメッセンジャーに投稿ください）",
+    "倉庫内整理整頓できているか？お客さんが見て問題ないレベルか？鍵はしてあるか？"
+   ],
+   "optional": [],
+   "photo": []
+  }
+ ],
+ "jogashima": [
+  {
+   "id": "n26_jogashima_0",
+   "name": "全体 / はじめにチェック",
+   "items": [
+    "照明は切れていないか",
+    "エアコン作動チェック",
+    "給湯器作動チェック",
+    "プロジェクターチェック",
+    "バスルームのカビチェック（あればキッチンハイターをかけておく）"
+   ],
+   "optional": [],
+   "photo": []
+  },
+  {
+   "id": "n26_jogashima_1",
+   "name": "駐車場 & 中庭",
+   "items": [
+    "外壁、扉など破損はないか、ゴミが飛んできてないか",
+    "ポストの郵便物移動（定期的に小網代へ移動）",
+    "玄関、テラス、ジャグジー周りは汚れなく水拭きされているか？",
+    "ドアなどの破損、鍵などの締り具合は大丈夫か？",
+    "テラス：落ち葉や汚れはないか？（汚れていたら高圧洗浄機を利用）ハトの糞がないように",
+    "ジャグジーは故障はないか？",
+    "BBQコンロ（ガスOFF確認）、テーブル、椅子に汚れはないか？",
+    "屋外キッチンはきれいか？ゴミなど落ちていないか？",
+    "倉庫内整理整頓できているか？お客さんが見て問題ないレベルか？"
+   ],
+   "optional": [
+    6
+   ],
+   "photo": [
+    2
+   ]
+  },
+  {
+   "id": "n26_jogashima_2",
+   "name": "2F リビング・ダイニング",
+   "items": [
+    "ゴミ、髪の毛、ほこりは落ちてないか？サッシのサンはきれいか？",
+    "プロジェクターはログアウトしてあるか？正常に稼働するか？",
+    "椅子はきれいか？（椅子の裏も確認）テーブルはきれいか？",
+    "ソファーの下に埃やお菓子のくずなどはないか？",
+    "テーブルの上はきれいか？",
+    "カーテンなどに埃はついていないか？",
+    "ベランダは汚れていないか？"
+   ],
+   "optional": [],
+   "photo": []
+  },
+  {
+   "id": "n26_jogashima_3",
+   "name": "2F キッチン",
+   "items": [
+    "シンク内・蛇口は拭き取ってあるか？",
+    "食器棚・引き出しの中は綺麗に整頓されているか？",
+    "ステンレスに手垢はついていないか？",
+    "コーヒーメーカーのゴミは捨てて、綺麗に洗ってあるか？",
+    "コーヒーの粉、紅茶、砂糖、塩、コショウ、オリーブオイル、しょうゆの補充",
+    "冷蔵庫の中身は無くなっているか？氷は残っていないか？写メを取り報告",
+    "オーブンレンジ、魚焼きグリルの清掃はしてあるか？（中もしっかり確認・写メ報告）",
+    "ケトルの水、ブリタの水は捨てて拭き取ってあるか？",
+    "スポンジは新しいものに変えてあるか？ストッキングはかけてあるか？",
+    "洗剤・ハンドソープ・アルコールの残量はしっかりあるか？",
+    "ゴミ箱の中は空でゴミ袋がかけてあるか？ゴミ箱自体はきれいか？",
+    "食器、鍋類、グラスなどに汚れや指紋、口紅はついていないか？",
+    "新しいタオル、ペーパータオルは用意されているか？",
+    "キッチン上の換気扇に埃はないか？",
+    "キッチン上の照明に埃はないか？",
+    "ホットプレートはちゃんと熱くなるか？"
+   ],
+   "optional": [],
+   "photo": [
+    0,
+    5
+   ]
+  },
+  {
+   "id": "n26_jogashima_4",
+   "name": "トイレ 2箇所",
+   "items": [
+    "便器、床、洗面台・蛇口はきれいか？",
+    "トイレットペーパーの残量確認（1/3以上）。予備はトイレ内にあるか？",
+    "ハンドタオルはかけたか？",
+    "ゴミ箱、サニタリーボックスは綺麗か？"
+   ],
+   "optional": [],
+   "photo": [
+    0
+   ]
+  },
+  {
+   "id": "n26_jogashima_5",
+   "name": "バスルーム",
+   "items": [
+    "バスタブや床の水は拭き取ってあるか？",
+    "ガラス・ガラス窓も拭いてあるか？",
+    "正しい位置にものは置かれているか？（タオル・アメニティ・足拭きマット）",
+    "シャンプー、コンディショナー、ボディソープは補充・拭いて並べてあるか？",
+    "ドライヤーはきれいに置いてあるか？",
+    "シャワー、蛇口は壊れていないか？",
+    "ハンドタオルはおいてあるか？",
+    "排水口は綺麗か？髪の毛はないか？",
+    "バスタオル、フェイスタオル、歯ブラシセットは用意したか？",
+    "ブラインドが壊れていないか？"
+   ],
+   "optional": [],
+   "photo": [
+    0,
+    2,
+    8
+   ]
+  },
+  {
+   "id": "n26_jogashima_6",
+   "name": "1F リビング・ベッドルーム",
+   "items": [
+    "ベッドのクッションは汚れていないか？",
+    "ベッドのブランケットに髪の毛や犬の毛はついてないか？",
+    "ベッドの下にごみやほこりはないか？",
+    "床は水拭きしてあるか？",
+    "リビングのテーブルはきれいか？",
+    "テレビなどに手垢はないか？埃はないか？",
+    "ソファーなどコロコロしてあるか？",
+    "BBQの場合、1Fの食器を全てチェックしなおしたか？（埃や虫の死骸はないか？）",
+    "ジャグジー用のバスタオル、バスマットはあるか？"
+   ],
+   "optional": [
+    7
+   ],
+   "photo": [
+    7
+   ]
+  },
+  {
+   "id": "n26_jogashima_7",
+   "name": "3F ベッドルーム",
+   "items": [
+    "ベッドのクッションは汚れていないか？",
+    "ベッドのブランケットに髪の毛や犬の毛はついてないか？",
+    "ソファーにゴミが入り込んでいないか？",
+    "ベッドの下にごみやほこりはないか？（要コロコロ）",
+    "テレビは映るか？リモコンも手垢・埃がないように",
+    "ベランダにゴミはないか？"
+   ],
+   "optional": [],
+   "photo": []
+  },
+  {
+   "id": "n26_jogashima_8",
+   "name": "階段",
+   "items": [
+    "髪の毛、埃、ゴミなど落ちてないか",
+    "汚れが目立ったら水拭きを必ずしてください"
+   ],
+   "optional": [],
+   "photo": []
+  },
+  {
+   "id": "n26_jogashima_9",
+   "name": "全体 / 仕上げ",
+   "items": [
+    "窓ガラスは綺麗か",
+    "オブジェなどに埃がかぶってないか？",
+    "高いところに埃、蜘蛛の巣などないか（絶対NG）",
+    "Wi-Fi、Bluetoothは正常か",
+    "ティッシュペーパーの残量確認",
+    "オプション（わんちゃん、BBQなど）がある場合用意してあるか",
+    "フロアにゴミ、髪の毛、埃が落ちていないか",
+    "コロコロ（ラグ、ソファ、ベッド）",
+    "殺虫剤はしっかり残量があるか？",
+    "鍵は鍵入れにあるか？倉庫に鍵はかかっているか？",
+    "全体的に消臭スプレー（香りのスプレー）をしたか？",
+    "加湿器の水は補充されているか？（冬季のみ）",
+    "マニュアルは適材適所に設置してあるか？"
+   ],
+   "optional": [
+    5
+   ],
+   "photo": []
+  },
+  {
+   "id": "n26_jogashima_10",
+   "name": "オプション",
+   "items": [
+    "BBQセットは揃っているか？着火確認したか？",
+    "BBQや朝食の説明書はつけたか？",
+    "ペット泊の場合はラグを外して倉庫へ",
+    "ペットの用意（エサ入れ、トイレ、セットボックス、ワンバーグ、注意書き）",
+    "毎週金曜日：排水溝パイプスルー実施（水回り全て）週に1回",
+    "エアコンのフィルター掃除",
+    "額入れサービス、花など漏れはないか？"
+   ],
+   "optional": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "photo": [
+    0,
+    1,
+    3,
+    6
+   ]
+  },
+  {
+   "id": "n26_jogashima_11",
+   "name": "最後のチェック",
+   "items": [
+    "厳しい目線のお客さんの気持ちでチェックしましたか？",
+    "写真は撮影しましたか？（写真はメッセンジャーに投稿ください）",
+    "倉庫内整理整頓できているか？お客さんが見て問題ないレベルか？鍵はしてあるか？"
+   ],
+   "optional": [],
+   "photo": []
+  }
+ ],
+ "koajiro_bed": [
+  {
+   "id": "n26_koajiro_bed_0",
+   "name": "全体 / はじめにチェック",
+   "items": [
+    "照明は切れていないか",
+    "エアコン作動チェック",
+    "給湯器作動チェック",
+    "床暖房がついていれば必ず消す",
+    "バスルームのカビチェック（あればキッチンハイターをかけておく）",
+    "ジャグジーは動くか？"
+   ],
+   "optional": [],
+   "photo": [
+    5
+   ]
+  },
+  {
+   "id": "n26_koajiro_bed_1",
+   "name": "ベッドスペース",
+   "items": [
+    "ベッドのクッションは汚れていないか？",
+    "ベッドのブランケットに髪の毛や犬の毛はついてないか？",
+    "ベッドサイドテーブルや照明の上に埃はないか？",
+    "ベッドサイドのベッドヘッドの上に埃はないか？コロコロ必須",
+    "エキストラベットの準備はしてあるか？",
+    "テレビに埃はないか？つくか？リモコンはあるか？",
+    "ファブリックスプレーはしたか？"
+   ],
+   "optional": [
+    4
+   ],
+   "photo": []
+  },
+  {
+   "id": "n26_koajiro_bed_2",
+   "name": "リビング",
+   "items": [
+    "ソファーのコロコロはやったか？",
+    "テーブルの汚れはないか？手垢はないか？",
+    "ソファーや椅子などの足元に埃などが固まってくっついていないか？",
+    "スピーカーの電源は入るか？",
+    "予備電池確認",
+    "花瓶の水換え",
+    "ガラス窓の下のさんは掃除しましたか？",
+    "各種リモコンは揃っているか？",
+    "虫除けは残量あるか？",
+    "ラグは濡れてないか？綺麗か？コロコロはやったか？",
+    "延長コードが虫除けグッズの位置にあるか"
+   ],
+   "optional": [],
+   "photo": []
+  },
+  {
+   "id": "n26_koajiro_bed_3",
+   "name": "キッチン",
+   "items": [
+    "シンク内、蛇口は綺麗か",
+    "排水溝の中綺麗か、ネットをかけてあるか",
+    "コーヒー豆、紅茶、砂糖、岩塩、ブラックペッパー、しょうゆの残量確認・補充",
+    "冷蔵庫の中身確認、綺麗か（野菜の破片やソース汚れは一切NG）",
+    "トースター、電子レンジ、コーヒーメーカーはきれいか",
+    "炊飯器、ホットプレート、IHは綺麗か",
+    "ケトル内に水は残ってないか",
+    "スポンジ、タオルは新しいものがセットしてあるか",
+    "食器用洗剤、ハンドソープ、アルコールスプレー、キッチンペーパーの残量確認・補充",
+    "ゴミ箱は空でゴミ袋かけてあるか、ゴミ箱本体・後ろは綺麗か",
+    "食器棚内、カトラリー引き出し、調理器具棚の中は整っているか",
+    "ホットプレートはちゃんと熱くなるか？"
+   ],
+   "optional": [],
+   "photo": [
+    0,
+    3
+   ]
+  },
+  {
+   "id": "n26_koajiro_bed_4",
+   "name": "バスルーム・洗面所・トイレ",
+   "items": [
+    "バスタブ、床の水は拭き取ってあるか",
+    "排水溝は綺麗か、髪の毛がないか",
+    "シャワー、蛇口は綺麗に磨かれているか",
+    "バスルームのガラス、鏡は磨かれているか（鏡の歯磨き粉飛びチェック）",
+    "シャンプー、コンディショナー、ボディソープ、ハンドソープ、ボディローション残量確認と補充",
+    "タオル、バスマット、歯ブラシ、歯磨き粉は人数分用意されているか",
+    "洗面台周り＆トイレは綺麗か",
+    "壁窓のサンは綺麗か？",
+    "足拭きマットは設置したか？",
+    "ミニタオル、ティッシュ、トイレットペーパーは十分あるか？",
+    "洗面所のドライヤーは綺麗にまとめてあるか？",
+    "洗面所の排水口は外して洗ったか？きれいか？",
+    "トイレットペーパーの残りは十分あるか？（1/3以下は取替）",
+    "全ての引き出しを開けて残留物がないかチェックしたか？"
+   ],
+   "optional": [],
+   "photo": [
+    0,
+    5,
+    6,
+    13
+   ]
+  },
+  {
+   "id": "n26_koajiro_bed_5",
+   "name": "入り口",
+   "items": [
+    "ドア周りの細かい埃などは取り除いたか？",
+    "中廊下は綺麗か？"
+   ],
+   "optional": [],
+   "photo": []
+  },
+  {
+   "id": "n26_koajiro_bed_6",
+   "name": "全体 / 仕上げ",
+   "items": [
+    "窓ガラスは綺麗か",
+    "高いところに埃、蜘蛛の巣などないか（絶対NG）",
+    "Wi-Fi、Bluetoothは正常か",
+    "オプション（わんちゃん、BBQなど）がある場合用意してあるか",
+    "フロアにゴミ、髪の毛、埃が落ちていないか",
+    "コロコロ（ラグ、ソファ、ベッド）",
+    "殺虫剤はしっかり残量があるか？",
+    "マニュアルは適材適所に設置してあるか？",
+    "ファブリックスプレーはしたか？"
+   ],
+   "optional": [],
+   "photo": []
+  },
+  {
+   "id": "n26_koajiro_bed_7",
+   "name": "オプション",
+   "items": [
+    "BBQセットは揃っているか？着火確認したか？",
+    "BBQや朝食の説明書はつけたか？",
+    "ルーフトップの清掃は完了しているか？（照明がONになってるかもチェック）",
+    "ペットの用意（エサ入れ、トイレ、セットボックス、ワンバーグ、注意書き）",
+    "毎週金曜日：排水溝パイプスルー実施（水回り全て）週に1回",
+    "エアコンのフィルター掃除",
+    "額入れサービス、花など漏れはないか？"
+   ],
+   "optional": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "photo": [
+    0,
+    3,
+    6
+   ]
+  },
+  {
+   "id": "n26_koajiro_bed_8",
+   "name": "最後のチェック",
+   "items": [
+    "厳しい目線のお客さんの気持ちでチェックしましたか？",
+    "写真は撮影しましたか？（写真はメッセンジャーに投稿ください）",
+    "倉庫内整理整頓できているか？鍵はしてあるか？",
+    "スタッフルーム側の鍵は閉めたか？"
+   ],
+   "optional": [],
+   "photo": []
+  }
+ ],
+ "koajiro_shower": [
+  {
+   "id": "n26_koajiro_shower_0",
+   "name": "全体 / はじめにチェック",
+   "items": [
+    "照明は切れていないか",
+    "エアコン作動チェック",
+    "給湯器作動チェック",
+    "プロジェクターチェック",
+    "床暖房がついていれば必ず消す",
+    "バスルームやミニプールのカビチェック（あればキッチンハイターをかけておく）"
+   ],
+   "optional": [],
+   "photo": [
+    5
+   ]
+  },
+  {
+   "id": "n26_koajiro_shower_1",
+   "name": "ベッドスペース",
+   "items": [
+    "ベッドのクッションは汚れていないか？",
+    "ベッドのブランケットに髪の毛や犬の毛はついてないか？",
+    "ベッドサイドテーブルや照明の上に埃はないか？",
+    "ベッドサイドのベッドヘッドの上に埃はないか？コロコロ必須",
+    "エキストラベットの準備はしてあるか？",
+    "テレビに埃はないか？つくか？リモコンはあるか？",
+    "ファブリックスプレーはしたか？"
+   ],
+   "optional": [],
+   "photo": []
+  },
+  {
+   "id": "n26_koajiro_shower_2",
+   "name": "リビング",
+   "items": [
+    "ソファーのコロコロはやったか？",
+    "テーブルの汚れはないか？手垢はないか？",
+    "チェストの上の照明は綺麗か？",
+    "チェスト上の雑貨、上など埃はないか？",
+    "ソファーや椅子などの足元に埃などが固まってくっついていないか？",
+    "スピーカーの電源は入るか？",
+    "予備電池確認（チェスト引き出し）",
+    "花瓶の水換え",
+    "ミニプールは拭きあげをしたか？",
+    "ミニプールの外に足拭きマットは置いたか？",
+    "タイルで汚れが目立つところは拭きましたか？",
+    "ガラス窓の下のさんは掃除しましたか？",
+    "ガラス窓とミニプールの間は綺麗ですか？",
+    "各種リモコンは揃っているか？",
+    "虫除けは残量あるか？",
+    "ラグは濡れてないか？綺麗か？コロコロはやったか？",
+    "上からのシャワーの蛇口は手垢がついてないか？",
+    "灯油満タンか確認（冬のみ）",
+    "延長コードが虫除けグッズの位置にあるか"
+   ],
+   "optional": [
+    17
+   ],
+   "photo": [
+    8,
+    12
+   ]
+  },
+  {
+   "id": "n26_koajiro_shower_3",
+   "name": "キッチン",
+   "items": [
+    "シンク内、蛇口は綺麗か",
+    "排水溝の中綺麗か、ネットをかけてあるか",
+    "コーヒー豆、紅茶、砂糖、岩塩、ブラックペッパー、しょうゆの残量確認・補充",
+    "冷蔵庫の中身確認、綺麗か（野菜の破片やソース汚れは一切NG）",
+    "トースター、電子レンジ、コーヒーメーカーはきれいか",
+    "炊飯器、ホットプレート、IHは綺麗か",
+    "ケトル内に水は残ってないか",
+    "スポンジ、タオルは新しいものがセットしてあるか",
+    "食器用洗剤、ハンドソープ、アルコールスプレー、キッチンペーパーの残量確認・補充",
+    "ゴミ箱は空でゴミ袋かけてあるか、ゴミ箱本体・後ろは綺麗か",
+    "食器棚内、カトラリー引き出し、調理器具棚の中は整っているか",
+    "ホットプレートはちゃんと熱くなるか？"
+   ],
+   "optional": [],
+   "photo": [
+    0,
+    3
+   ]
+  },
+  {
+   "id": "n26_koajiro_shower_4",
+   "name": "バスルーム・洗面所・トイレ",
+   "items": [
+    "バスタブ、床の水は拭き取ってあるか",
+    "排水溝は綺麗か、髪の毛がないか",
+    "シャワー、蛇口は綺麗に磨かれているか",
+    "バスルームのガラス、鏡は磨かれているか（鏡の歯磨き粉飛びチェック）",
+    "シャンプー、コンディショナー、ボディソープ、ハンドソープ、ボディローション残量確認と補充",
+    "タオル、バスマット、歯ブラシ、歯磨き粉は人数分用意されているか",
+    "洗面台周り、トイレは綺麗か",
+    "壁窓のサンは綺麗か？",
+    "足拭きマットは設置したか？",
+    "ミニタオル、ティッシュ、トイレットペーパーは十分あるか？",
+    "洗面所のドライヤーは綺麗にまとめてあるか？",
+    "洗面所の排水口は外して洗ったか？きれいか？",
+    "トイレットペーパーの残りは十分あるか？（1/3以下は取替）",
+    "全ての引き出しを開けて残留物がないかチェックしたか？"
+   ],
+   "optional": [],
+   "photo": [
+    5,
+    6
+   ]
+  },
+  {
+   "id": "n26_koajiro_shower_5",
+   "name": "入り口",
+   "items": [
+    "ドア周りの細かい埃などは取り除いたか？",
+    "中廊下は綺麗か？"
+   ],
+   "optional": [],
+   "photo": []
+  },
+  {
+   "id": "n26_koajiro_shower_6",
+   "name": "全体 / 仕上げ",
+   "items": [
+    "窓ガラスは綺麗か",
+    "高いところに埃、蜘蛛の巣などないか（絶対NG）",
+    "Wi-Fi、Bluetoothは正常か",
+    "オプション（わんちゃん、BBQなど）がある場合用意してあるか",
+    "フロアにゴミ、髪の毛、埃が落ちていないか",
+    "コロコロ（ラグ、ソファ、ベッド）",
+    "殺虫剤はしっかり残量があるか？",
+    "マニュアルは適材適所に設置してあるか？",
+    "ファブリックスプレーはしたか？",
+    "スタッフルーム側の鍵は閉めたか？"
+   ],
+   "optional": [],
+   "photo": []
+  },
+  {
+   "id": "n26_koajiro_shower_7",
+   "name": "オプション",
+   "items": [
+    "BBQセットは揃っているか？着火確認したか？",
+    "BBQや朝食の説明書はつけたか？",
+    "ルーフトップの清掃は完了しているか？（照明がONになってるかもチェック）",
+    "ペットの用意（エサ入れ、トイレ、セットボックス、ワンバーグ、注意書き）",
+    "毎週金曜日：排水溝パイプスルー実施（水回り全て）週に1回",
+    "エアコンのフィルター掃除",
+    "額入れサービス、花など漏れはないか？"
+   ],
+   "optional": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "photo": [
+    0,
+    1,
+    3
+   ]
+  },
+  {
+   "id": "n26_koajiro_shower_8",
+   "name": "最後のチェック",
+   "items": [
+    "厳しい目線のお客さんの気持ちでチェックしましたか？",
+    "写真は撮影しましたか？（写真はメッセンジャーに投稿ください）",
+    "倉庫内整理整頓できているか？鍵はしてあるか？",
+    "スタッフルーム側の鍵は閉めたか？"
+   ],
+   "optional": [],
+   "photo": []
+  }
+ ],
+ "koajiro_pool": [
+  {
+   "id": "n26_koajiro_pool_0",
+   "name": "全体 / はじめにチェック",
+   "items": [
+    "照明は切れていないか",
+    "エアコン作動チェック",
+    "給湯器作動チェック",
+    "プロジェクターチェック",
+    "バスルームのカビチェック（あればキッチンハイターをかけておく）",
+    "ランタンの充電開始",
+    "プールの二つのマシンを稼働させる（1時間）",
+    "ジャグジーは動くか？"
+   ],
+   "optional": [],
+   "photo": [
+    4
+   ]
+  },
+  {
+   "id": "n26_koajiro_pool_1",
+   "name": "ベッドスペース",
+   "items": [
+    "ベッドのクッションは汚れていないか？",
+    "ベッドのブランケットに髪の毛や犬の毛はついてないか？",
+    "ベッドサイドテーブルや照明の上に埃はないか？",
+    "ベッドサイドのベッドヘッドの上に埃はないか？コロコロ必須",
+    "プロジェクターとiPad確認、各種アプリのログアウトは確認しているか",
+    "エキストラベットの準備はしてあるか？",
+    "ソファーの隙間に物が落ちていないか、移動して清掃したか？"
+   ],
+   "optional": [],
+   "photo": []
+  },
+  {
+   "id": "n26_koajiro_pool_2",
+   "name": "リビングスペース",
+   "items": [
+    "テレビに埃はないか？つくか？リモコンはあるか？",
+    "ソファーのコロコロはやったか？",
+    "テーブルの汚れはないか？手垢はないか？",
+    "暖炉の上のテーブルの雑貨、テーブルの上など埃はないか？",
+    "電気暖炉のスイッチのところなど埃はないか？",
+    "ソファーや椅子などの足元に埃などが固まってくっついていないか？",
+    "スピーカーの電源は入るか？コードは二種類あるか？",
+    "キャンドル、予備電池確認（チェスト引き出し）",
+    "花瓶の水換え",
+    "ジャグジー側のチェストの上に埃はかぶってないか？",
+    "ジャグジー側のソファーとガラスの間に物が落ちていないか？",
+    "リモコンは揃っているか？",
+    "窓側のチェストに必要なアメニティ、タオルなど入っているか？歯ブラシは衛生的か？",
+    "虫除けは残量あるか？",
+    "屋外用のランタンの充電、電池は満タンか？"
+   ],
+   "optional": [],
+   "photo": [
+    3
+   ]
+  },
+  {
+   "id": "n26_koajiro_pool_3",
+   "name": "キッチン & ダイニング",
+   "items": [
+    "シンク内・蛇口は拭き取ってあるか？",
+    "食器棚・引き出しの中は綺麗に整頓されているか？埃、髪の毛は入ってないか？",
+    "コーヒーメーカーのゴミは捨てて、綺麗に洗ってあるか？",
+    "コーヒーの粉、紅茶、砂糖、塩、コショウ、オリーブオイル、しょうゆの補充",
+    "冷蔵庫の中身は無くなっているか？氷は残っていないか？写メを取り報告",
+    "オーブンレンジ、魚焼きグリルの清掃はしてあるか？（中もしっかり確認・写メ報告）",
+    "食洗機は排水口まで掃除したか？洗剤はわかりやすいところに置いてあるか？",
+    "ケトルの水は捨てて拭き取ってあるか？",
+    "スポンジは新しいものに変えてあるか？ストッキングはかけてあるか？",
+    "洗剤・ハンドソープ・アルコールの残量はしっかりあるか？",
+    "カウンターテーブルの上は綺麗か？",
+    "ゴミ箱の中は空でゴミ袋がかけてあるか？ゴミ箱自体はきれいか？ゴミ箱入れるところに虫は死んでないか？",
+    "食器、鍋類、グラスなどに汚れや指紋、口紅はついていないか？",
+    "新しいタオル、ペーパータオルは用意されているか？",
+    "キッチン上の換気扇に埃はないか？",
+    "キッチン上の照明に埃はないか？",
+    "カウンターの椅子の上は拭いたか？足をかけるところも注意",
+    "ダイニングテーブルの上、椅子は拭いたか？除菌したか？",
+    "ホットプレートはちゃんと熱くなるか？"
+   ],
+   "optional": [],
+   "photo": [
+    0,
+    4,
+    5
+   ]
+  },
+  {
+   "id": "n26_koajiro_pool_4",
+   "name": "シャワールーム・洗面所・トイレ",
+   "items": [
+    "シャワールーム：水はけはしっかりしてあるか？シャワーの向きは奥向きか？",
+    "洗面所：ゴミ袋は入れ替えてあるか？洗剤は残っているか？",
+    "ミニタオル、ティッシュ、トイレットペーパー、アメニティは大丈夫か？",
+    "洗面所のドライヤーは綺麗にまとめてあるか？",
+    "洗面所の排水口は外して洗ったか？トイレはきれいか？",
+    "トイレットペーパーの残りは十分あるか？（1/3以下は取替）",
+    "お手ふきタオルは2つずつ洗面所にあるか？アメニティなどの残量はしっかりあるか？",
+    "全ての引き出しを開けて残留物がないかチェックしたか？"
+   ],
+   "optional": [],
+   "photo": [
+    2,
+    4
+   ]
+  },
+  {
+   "id": "n26_koajiro_pool_5",
+   "name": "部屋全体",
+   "items": [
+    "埃や髪の毛は落ちてないか？",
+    "ジメッとしてないか？していたらシャークモップ（ウェットワイパー）も行う",
+    "隅っこのカビ、埃などは大丈夫か？",
+    "ガラス窓に手垢はないか？（取手の近く要注意）",
+    "ガラス窓のサンは綺麗か？"
+   ],
+   "optional": [
+    1
+   ],
+   "photo": []
+  },
+  {
+   "id": "n26_koajiro_pool_6",
+   "name": "階段",
+   "items": [
+    "オブジェの台などに埃は積もってないか？",
+    "掃除機の後、気になるところをコロコロしたか？",
+    "ドア周りの細かい埃などは取り除いたか？"
+   ],
+   "optional": [],
+   "photo": []
+  },
+  {
+   "id": "n26_koajiro_pool_7",
+   "name": "プール・テラス & 洞窟",
+   "items": [
+    "プールのマシン動かしたか？",
+    "プールの汚れ残りを取り除いたか？",
+    "プールの水質検査はしたか？",
+    "プールに塩素材は入れたか？",
+    "ジャグジーの汚れはとったか？栓はしてあるか？",
+    "ジャグジーの下の扉の中は汚れていないか？",
+    "螺旋階段に落石などはないか？",
+    "洞窟の中は汚れていないか？（ゴミは拾って捨てる）",
+    "テラスのテーブルは綺麗か？椅子は汚れていないか？",
+    "BBQコンロは貸し出しの場合のみ網をつける",
+    "BBQコンロの清掃は終わっているか？",
+    "最後にプールの水は止めたか？（制御盤は最終体制にしたか？）"
+   ],
+   "optional": [
+    2,
+    9
+   ],
+   "photo": [
+    4,
+    7,
+    9,
+    11
+   ]
+  },
+  {
+   "id": "n26_koajiro_pool_8",
+   "name": "全体 / 仕上げ",
+   "items": [
+    "除湿機の水は全て捨てたか？",
+    "窓ガラスは綺麗か",
+    "高いところに埃、蜘蛛の巣などないか",
+    "オブジェなどに埃がかぶってないか？",
+    "Wi-Fi、Bluetoothは正常か",
+    "ティッシュペーパーの残量確認",
+    "オプション（わんちゃん、BBQなど）がある場合用意してあるか",
+    "フロアにゴミ、髪の毛、埃が落ちていないか",
+    "コロコロ（ラグ、ソファ、ベッド）",
+    "殺虫剤はしっかり残量があるか？",
+    "マニュアルは適材適所に設置してあるか？",
+    "照明は適度に、エアコンも適度に",
+    "足拭きマットはテラスの入り口、シャワー室の入り口に2つ置いたか？",
+    "ファブリックスプレーはしたか？"
+   ],
+   "optional": [
+    6
+   ],
+   "photo": []
+  },
+  {
+   "id": "n26_koajiro_pool_9",
+   "name": "オプション",
+   "items": [
+    "BBQセットは揃っているか？着火確認したか？",
+    "BBQや朝食の説明書はつけたか？",
+    "ペットの用意（エサ入れ、トイレ、セットボックス、ワンバーグ、注意書き）",
+    "毎週金曜日：排水溝パイプスルー実施（水回り全て）週に1回",
+    "エアコンのフィルター掃除",
+    "額入れサービス、花など漏れはないか？"
+   ],
+   "optional": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "photo": [
+    0,
+    1,
+    2
+   ]
+  },
+  {
+   "id": "n26_koajiro_pool_extra",
+   "name": "その他",
+   "items": [
+    "Wi-Fiに接続してインターネットが使えるか？",
+    "プロジェクターで映像が見られるか？",
+    "テレビは正常に映るか？"
+   ],
+   "optional": [],
+   "photo": []
+  },
+  {
+   "id": "n26_koajiro_pool_10",
+   "name": "最後のチェック",
+   "items": [
+    "厳しい目線のお客さんの気持ちでチェックしましたか？",
+    "写真は撮影しましたか？（写真はメッセンジャーに投稿ください）",
+    "給湯器ボタンがONのことを確認しましたか？"
+   ],
+   "optional": [],
+   "photo": [
+    2
+   ]
+  }
+ ],
+ "moroso": [
+  {
+   "id": "n26_moroso_0",
+   "name": "全体 / はじめにチェック",
+   "items": [
+    "照明は切れていないか",
+    "エアコン作動チェック",
+    "給湯器作動・湯の残量チェック（メモリは満タンで）",
+    "プロジェクターチェック",
+    "バスルームのカビチェック（あればキッチンハイターをかけておく）",
+    "床暖房がついていたらまず全て消す",
+    "ランタンの充電開始"
+   ],
+   "optional": [],
+   "photo": [
+    4
+   ]
+  },
+  {
+   "id": "n26_moroso_1",
+   "name": "駐車場・施設までのコンディション",
+   "items": [
+    "駐車場（外）にゴミはないか？",
+    "施設までの導線のコンディション確認（草木、水たまりなど）"
+   ],
+   "optional": [],
+   "photo": []
+  },
+  {
+   "id": "n26_moroso_2",
+   "name": "玄関・テラス周り",
+   "items": [
+    "門は壊れていないか？",
+    "門のライトは切れていないか？",
+    "玄関前蜘蛛の巣はないか？",
+    "玄関のドアの破損、鍵の閉まり具合は大丈夫か？",
+    "玄関、テラスのライトは切れていないか？",
+    "テーブル、椅子、カウンターは、汚れていないか、破損していないか？",
+    "テラスの手すりがぐらついてないか？"
+   ],
+   "optional": [],
+   "photo": []
+  },
+  {
+   "id": "n26_moroso_3",
+   "name": "リビング・ダイニング",
+   "items": [
+    "照明・ゴミ、髪の毛は落ちていないか？",
+    "窓は綺麗か？",
+    "窓のサン、ブラインドは綺麗か？",
+    "テーブル、椅子は綺麗か？",
+    "クッション、ソファーは綺麗か？",
+    "コロコロはかけたか？",
+    "スピーカーにジャックはついているか？",
+    "マニュアルは適材適所に設置してあるか？"
+   ],
+   "optional": [],
+   "photo": []
+  },
+  {
+   "id": "n26_moroso_4",
+   "name": "キッチン",
+   "items": [
+    "シンク内・蛇口は拭き取ってあるか？",
+    "食器棚・引き出しの中は綺麗に整頓されているか？",
+    "コーヒーメーカーのゴミは捨てて、綺麗に洗ってあるか？",
+    "コーヒーの粉、紅茶、砂糖、塩、コショウ、オリーブオイル、しょうゆの補充",
+    "冷蔵庫の中身は無くなっているか？氷は残っていないか？写メを取り報告",
+    "オーブンレンジ、魚焼きグリルの清掃はしてあるか？（中もしっかり確認・写メ報告）",
+    "食洗機は排水口まで掃除したか？洗剤はわかりやすいところに置いてあるか？",
+    "ケトルの水は捨てて拭き取ってあるか？",
+    "スポンジは新しいものに変えてあるか？ストッキングはかけてあるか？",
+    "洗剤・ハンドソープ・アルコールの残量はしっかりあるか？",
+    "ゴミ箱の中は空でゴミ袋がかけてあるか？ゴミ箱入れるところに虫は死んでないか？",
+    "食器、鍋類、グラスなどに汚れや指紋、口紅はついていないか？",
+    "新しいタオル、ペーパータオルは用意されているか？",
+    "キッチン上の換気扇に埃はないか？",
+    "キッチン上の照明に埃はないか？",
+    "浄水器に水はしっかり入っているか？",
+    "ホットプレートはちゃんと熱くなるか？"
+   ],
+   "optional": [],
+   "photo": [
+    0,
+    4
+   ]
+  },
+  {
+   "id": "n26_moroso_5",
+   "name": "バスルーム・洗面所",
+   "items": [
+    "バスタブ、床の水は拭き取ってあるか",
+    "排水溝は綺麗か、髪の毛がないか",
+    "シャワー、蛇口は綺麗に磨かれているか",
+    "バスルームのガラス、鏡は磨かれているか（鏡の歯磨き粉飛びチェック）",
+    "シャンプー、コンディショナー、ボディソープ、ハンドソープ、ボディローション残量確認と補充",
+    "タオル、バスマット、歯ブラシ、歯磨き粉は人数分用意されているか",
+    "洗面台周りは綺麗か",
+    "壁のカビはないか（あれば必ずカビキラーかキッチンハイター）",
+    "電池などの予備は棚の中にあるか？",
+    "洗面所のフナムシ対策のテープが汚れてたら取り替える",
+    "洗面所の引き出しに何か入ってないか？",
+    "給湯器の残湯量ゲージは4段すべて黒くなっているか？"
+   ],
+   "optional": [],
+   "photo": [
+    0,
+    5,
+    11
+   ]
+  },
+  {
+   "id": "n26_moroso_6",
+   "name": "トイレ",
+   "items": [
+    "便器、手洗いスペース、床が綺麗か",
+    "トイレットペーパーの量は適切か（1/3以下は取替）",
+    "サニタリー入れは綺麗か、ゴミ袋がかかっているか",
+    "タオル、マットがセットされているか",
+    "洗面所のフナムシ対策のテープが汚れてたら取り替える"
+   ],
+   "optional": [],
+   "photo": [
+    0
+   ]
+  },
+  {
+   "id": "n26_moroso_7",
+   "name": "ベッドルーム 2ヶ所",
+   "items": [
+    "ベッドのクッションは汚れていないか？コロコロはしたか？",
+    "ベッドのブランケットに髪の毛や犬の毛はついてないか？",
+    "床にゴミ、髪の毛は落ちていないか？（虫、死骸）",
+    "オブジェなどに埃はかぶってないか？ベッドヘッドの上もチェック",
+    "ファブリックスプレーはしたか？"
+   ],
+   "optional": [],
+   "photo": []
+  },
+  {
+   "id": "n26_moroso_8",
+   "name": "全体 / 仕上げ",
+   "items": [
+    "窓ガラスは綺麗か",
+    "高いところに埃、蜘蛛の巣などないか",
+    "オブジェなどに埃がかぶってないか？",
+    "Wi-Fi、Bluetoothは正常か",
+    "ティッシュペーパーの残量確認",
+    "オプション（わんちゃん、BBQなど）がある場合用意してあるか",
+    "フロアにゴミ、髪の毛、埃が落ちていないか",
+    "コロコロ（ラグ、ソファ、ベッド）",
+    "殺虫剤はしっかり残量があるか？",
+    "マニュアルは適材適所に設置してあるか？"
+   ],
+   "optional": [
+    5
+   ],
+   "photo": []
+  },
+  {
+   "id": "n26_moroso_9",
+   "name": "オプション",
+   "items": [
+    "BBQセットは揃っているか？着火確認したか？",
+    "BBQや朝食の説明書はつけたか？",
+    "ペットの用意（エサ入れ、トイレ、セットボックス、ワンバーグ、注意書き）",
+    "毎週金曜日：排水溝パイプスルー実施（水回り全て）週に1回",
+    "エアコンのフィルター掃除",
+    "額入れサービス、花など漏れはないか？"
+   ],
+   "optional": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "photo": [
+    0,
+    1,
+    2
+   ]
+  },
+  {
+   "id": "n26_moroso_extra",
+   "name": "その他",
+   "items": [
+    "Wi-Fiに接続してインターネットが使えるか？",
+    "プロジェクターで映像が見られるか？",
+    "テレビは正常に映るか？",
+    "固定電話の受話器を取ると、通常の「ツー」という音がするか？"
+   ],
+   "optional": [],
+   "photo": []
+  },
+  {
+   "id": "n26_moroso_10",
+   "name": "最後のチェック",
+   "items": [
+    "厳しい目線のお客さんの気持ちでチェックしましたか？",
+    "写真は撮影しましたか？（写真はメッセンジャーに投稿ください）",
+    "倉庫内整理整頓できているか？お客さんが見て問題ないレベルか？鍵はしてあるか？"
+   ],
+   "optional": [],
+   "photo": []
+  }
+ ]
+};
+const PROPS=ORIGINAL_PROPS.map(p=>{
+ const areas=SHEETS[p.id];
+ if(!areas)return p;
+ const photos=areas.flatMap(a=>a.photo.map(i=>a.name+'　'+(a.optional.includes(i)?'（任意）':'')+a.items[i]));
+ return {...p,areas,photos,restored:true};
+});
+function withRecord(p,record){
+ if(!p.restored||!record||record.sheetVersion==='n26')return p;
+ const orig=ORIGINAL_PROPS.find(x=>x.id===p.id);
+ return {...orig,legacy:true};
+}
+function requiredStats(p,ps){
+ let total=0,done=0;
+ for(const a of p.areas)a.items.forEach((_,i)=>{
+  if(a.optional?.includes(i))return;
+  total++;
+  if(ps.checked?.[a.id]?.[i])done++;
+ });
+ return {total,done};
+}
+function rowLabel(a,i,text){
+ if(!a.optional)return text;
+ if(a.name==='全体 / はじめにチェック')text='<span class="first-check">'+text+'</span>';
+ return (a.optional.includes(i)?'<span class="opt">任意</span> ':'')+(a.photo.includes(i)?'📷 ':'')+text;
+}
 // ===== State =====
 let S = {};
 function initState(pid) {
   const p = PROPS.find(x=>x.id===pid);
   if (!p.photos) p.photos = ['トイレ','キッチン','お風呂場','冷蔵庫','電子レンジ','アメニティ設置','テラス'];
-  S[pid] = { checked:{}, flagged:{}, photos:{}, supply:'', maint:'', memo:'', submitted:false, submittedAt:'', staffName:'', staffDate:'' };
+  S[pid] = { sheetVersion:'n26', checked:{}, flagged:{}, photos:{}, supply:'', maint:'', memo:'', submitted:false, submittedAt:'', staffName:'', staffDate:'' };
   p.areas.forEach(a=>{ S[pid].checked[a.id]={}; S[pid].flagged[a.id]={}; });
 }
 PROPS.forEach(p=>initState(p.id));
@@ -447,16 +1953,16 @@ let staffName = '';
 let staffDate = '';
 let startPropId = '';
 
-function P(id){ return PROPS.find(p=>p.id===(id||curProp)); }
+function P(id){ const key=id||curProp;return withRecord(PROPS.find(p=>p.id===key),S[key]); }
 
 // ===== Firebase helpers =====
 function fbKey(date, propId) {
   return `cleaning/${date.replace(/-/g,'_')}/${propId}`;
 }
-async function fbSave(propId) {
-  const date = staffDate || new Date().toISOString().split('T')[0];
+async function fbSave(propId,day=staffDate,row=S[propId]) {
+  const date = day || new Date().toISOString().split('T')[0];
   const key = fbKey(date, propId);
-  const data = JSON.parse(JSON.stringify(S[propId]));
+  const data = JSON.parse(JSON.stringify(row));
   await window._dbSet(key, data);
 }
 async function fbLoad(date, propId) {
@@ -527,6 +2033,7 @@ async function startChecklist() {
     initState(curProp);
     setSyncBar('');
   }
+  curArea=P().areas[0].id;
   // Ensure all areas are initialized
   P(curProp).areas.forEach(a => {
     if (!S[curProp].checked) S[curProp].checked = {};
@@ -539,7 +2046,7 @@ async function startChecklist() {
 
   const d = new Date(date);
   const fmt = d.toLocaleDateString('ja-JP',{month:'long',day:'numeric',weekday:'short'});
-  document.getElementById('staff-info-bar').textContent = fmt+'　'+name;
+  document.getElementById('staff-info-bar').textContent = fmt+'　'+name+(P().legacy?'　旧版（保存済み）':'');
   document.getElementById('sscreen-start').classList.remove('active');
   document.getElementById('sscreen-check').style.display = 'block';
   // 施設タブを無効化
@@ -555,11 +2062,12 @@ async function startChecklist() {
     }
   });
   renderPropTabs();
-  renderByNav();
+  staffNav("check");
   document.getElementById('scroll-area').scrollTop = 0;
 }
 
 function resetStart() {
+  if(autoSaveTimer){clearTimeout(autoSaveTimer);autoSaveTimer=null;if(staffDate && !S[curProp].submitted) fbSave(curProp).catch(()=>setSyncBar("保存失敗"));}
   document.getElementById('sscreen-start').classList.add('active');
   document.getElementById('sscreen-check').style.display = 'none';
   document.querySelectorAll('.start-prop-btn').forEach(b=>b.classList.remove('selected'));
@@ -625,7 +2133,7 @@ async function selectProp(id) {
     setSyncBar('');
   }
   renderPropTabs();
-  renderByNav();
+  staffNav("check");
   document.getElementById('scroll-area').scrollTop = 0;
 }
 window.selectProp = selectProp;
@@ -650,11 +2158,26 @@ function renderByNav() {
 }
 
 // ===== Check =====
+function hotGuide(text) {
+  if(curProp!=='moroso'||!/^給湯器(作動・湯の残量|の残湯量ゲージ|のゲージ)/.test(text)) return '';
+  return `<aside class="hot-guide">
+    <h3>＜重要！＞</h3>
+    <strong>チェックインまでに、<br>必ず満タンにしてください。</strong>
+    <p>リモコンの液晶画面左側にある、縦長のゲージを確認してください。</p>
+    <div class="hot-compare">
+      <figure><div class="hot-display"><div class="hot-panel"><img src="data:image/webp;base64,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" alt="リモコンの左側の赤枠内が空白の状態"></div></div>
+      <figcaption><b>× 残湯なし</b>ゲージの中が真っ白</figcaption></figure>
+      <figure><div class="hot-display"><img class="hot-full" src="data:image/webp;base64,UklGRu4DAABXRUJQVlA4WAoAAAAgAAAATwAArQAASUNDUMgBAAAAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADZWUDggAAIAAJARAJ0BKlAArgA+iTyVSCUkIiE4fVgAoBEJaQDRRndxSF1YM5T8WVB5suQBCvW1pqfGVmhqi96qkGGyhuY57axfAlv4iP2IDxezsVFa0DY/W3u5xjg8UpRR62HpHeIxAC1EeqsCOIiPpnu6ETxp1oS5j/v+AiwJCVl2jeSAkP9nX1GvOizK7BHNNp0OnWBt83CXUUaAAP7zwc7Y09Q10tIog0jZ+NNIx3p1eqTjSiVMPPKT848vPcI5S4aGWtYzYgQcbdORTsCPEKsmBKZyyUibXdr2Ppl0i74cLsW2qXZ5SS/1LNVds6b7afPRxyXyuA8A3sBFXLcg97esycCybQzXo+V/pZZQCBtRtc+hMTJICjfG787W6MynTtsE/jljwd93+FpOFhukyDEpJA1+0JD+RBZV2kfCDNMUebHQ1gLYv693e8X3qjNJR5b6gNPO4fymr80lGkf6J8ZmpgbpDkMFqhb4wO9KZsl9ywmccTv4g+nWnUYFWR1SYEBd/Sp7+Qe53LnjFU4UM8Oi7UmSZX2rT+VBA7wYce3MYzuhPdrWwccGq4gn/b9zyh/b4cl4YKZyEnk8F9OY4zQOSaW8XjHG9JnIv8fYATFyOEkjc9WKVFiUwp7YF2wDzAS4Os0weHswYd5PMw8aC+wjrIcZa7KMhgRfB47NDFb+DH6nweAA" alt="黒い目盛りが4段そろった満タンの見本"></div>
+      <figcaption><b>○ 満タン</b>4段すべて黒</figcaption></figure>
+    </div>
+    <p>1〜3段はまだ満タンではありません。4段すべてが黒くなったら、液晶画面全体を撮影してからチェックしてください。</p>
+  </aside>`;
+}
 function renderCheck() {
   const prop = P();
   document.getElementById('area-row').innerHTML = prop.areas.map(a=>{
     const done = Object.values(S[curProp].checked[a.id]||{}).filter(Boolean).length;
-    const isDone = done===a.items.length;
+    const isDone = done===a.items.length || (done>0 && a.items.every((_,i)=>a.optional?.includes(i)||S[curProp].checked[a.id]?.[i]));
     return`<button class="area-btn${curArea===a.id?' active':''}${isDone?' done':''}" onclick="selArea('${a.id}')">${a.name}${isDone?' ✓':''}</button>`;
   }).join('');
   const area = prop.areas.find(a=>a.id===curArea) || prop.areas[0];
@@ -670,16 +2193,16 @@ function renderCheck() {
       `<div class="notice">${prop.notice}</div>` +
       area.items.map((text,i)=>{
         const chk=S[curProp].checked[curArea][i], flg=S[curProp].flagged[curArea][i];
-        return`<div class="ci${chk?' done':''}" onclick="toggleCheck(${i})">
-          <div class="cb${chk?' chk':''}"></div><div class="cl">${text}</div>
+        return`${hotGuide(text)}<div class="ci${chk?' done':''}" onclick="toggleCheck(${i})">
+          <div class="cb${chk?' chk':''}"></div><div class="cl">${rowLabel(area,i,text)}</div>
           <button class="flag-btn${flg?' on':''}" onclick="event.stopPropagation();toggleFlag(${i})">🚩</button>
         </div>`;
       }).join('');
   } else {
     document.getElementById('check-items').innerHTML = area.items.map((text,i)=>{
       const chk=S[curProp].checked[curArea][i], flg=S[curProp].flagged[curArea][i];
-      return`<div class="ci${chk?' done':''}" onclick="toggleCheck(${i})">
-        <div class="cb${chk?' chk':''}"></div><div class="cl">${text}</div>
+      return`${hotGuide(text)}<div class="ci${chk?' done':''}" onclick="toggleCheck(${i})">
+        <div class="cb${chk?' chk':''}"></div><div class="cl">${rowLabel(area,i,text)}</div>
         <button class="flag-btn${flg?' on':''}" onclick="event.stopPropagation();toggleFlag(${i})">🚩</button>
       </div>`;
     }).join('');
@@ -704,9 +2227,11 @@ window.toggleFlag  = toggleFlag;
 let autoSaveTimer = null;
 function autoSave() {
   clearTimeout(autoSaveTimer);
+  const target=curProp, day=staffDate, row=S[target];
   autoSaveTimer = setTimeout(async ()=>{
+    autoSaveTimer=null;
     setSyncBar('保存中...');
-    try { await fbSave(curProp); setSyncBar('✓ 自動保存済み'); setTimeout(()=>setSyncBar(''),2000); }
+    try { await fbSave(target,day,row); setSyncBar('✓ 自動保存済み'); setTimeout(()=>setSyncBar(''),2000); }
     catch(e){ setSyncBar('⚠ 保存失敗'); }
   }, 1500);
 }
@@ -732,10 +2257,11 @@ function renderSubmit() {
   const flags=prop.areas.reduce((s,a)=>s+Object.values(ps.flagged[a.id]||{}).filter(Boolean).length,0);
   const dateStr=staffDate?new Date(staffDate).toLocaleDateString('ja-JP',{month:'long',day:'numeric',weekday:'short'}):'';
   document.getElementById('submit-notice').innerHTML=
-    `<strong>${prop.name}</strong>　${dateStr}　${staffName}<br>チェック ${done}/${total}件　🚩 要確認 ${flags}件<br>
-    <span style="font-size:11px;color:#888">全エリアのチェックと写真確認を終えてから送信してください。</span>`;
+    `<strong>${prop.name}</strong>　${dateStr}　${staffName}<br>必須 ${requiredStats(prop,ps).done}/${requiredStats(prop,ps).total}件　🚩 要確認 ${flags}件<br>
+    <span style="font-size:11px;color:#888">必須項目を確認してください。写真はメッセンジャーに投稿してください。</span>`;
   const photoGridEl = document.getElementById('photo-grid');
   if (photoGridEl) {
+    photoGridEl.classList.toggle("sheet-photos",!!prop.restored);
     photoGridEl.innerHTML=prop.photos.map((p,i)=>{
       const d=ps.photos[i];
       return`<div class="ph-item${d?' done':''}" onclick="togglePhoto(${i})"><span class="ph-icon">${d?'✅':'📷'}</span>${p}</div>`;
@@ -755,9 +2281,10 @@ async function submitReport() {
   const prop=P();
   const total=prop.areas.reduce((s,a)=>s+a.items.length,0);
   const done=prop.areas.reduce((s,a)=>s+Object.values(S[curProp].checked[a.id]||{}).filter(Boolean).length,0);
-  const incomplete=total-done;
+  const req=requiredStats(prop,S[curProp]);
+  const incomplete=req.total-req.done;
   if(incomplete>0){
-    document.getElementById('incomplete-count').textContent=`未チェック項目が${incomplete}件あります`;
+    document.getElementById('incomplete-count').textContent=`未チェックの必須項目が${incomplete}件あります`;
     document.getElementById('incomplete-reason').value='';
     const popup=document.getElementById('incomplete-popup');
     popup.style.display='flex';
@@ -787,6 +2314,7 @@ window.submitWithReason=submitWithReason;
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbyAV6Lu0jXcUhsytPxRgD7eCIZfGLQmnFm-9sL4CTFv-xFW0ZFtROzWZOCtNVrz5YXSVQ/exec';
 
 async function doSubmit(reason){
+  clearTimeout(autoSaveTimer);
   S[curProp].supply=document.getElementById('supply-txt').value;
   S[curProp].maint=document.getElementById('maint-txt').value;
   S[curProp].memo=document.getElementById('memo-txt').value;
@@ -800,7 +2328,7 @@ async function doSubmit(reason){
   try { await fbSave(curProp); setSyncBar('✓ 送信・保存完了'); }
   catch(e){ setSyncBar('⚠ 送信失敗'); }
   // Googleスプレッドシートにも送信
-  const prop = PROPS.find(x=>x.id===curProp);
+  const prop = P();
   const ps = S[curProp];
   const total = prop.areas.reduce((s,a)=>s+a.items.length,0);
   const done  = prop.areas.reduce((s,a)=>s+Object.values(ps.checked[a.id]||{}).filter(Boolean).length,0);
@@ -811,8 +2339,8 @@ async function doSubmit(reason){
       propName: prop.name,
       staffName: staffName,
       staffDate: staffDate,
-      reqDone: done,
-      reqTotal: total,
+      reqDone: requiredStats(prop,ps).done,
+      reqTotal: requiredStats(prop,ps).total,
       submittedAt: ps.submittedAt,
       supply: ps.supply||'',
       maint: ps.maint||'',
@@ -1150,12 +2678,8 @@ async function renderHQ() {
   const allData=await fbLoadDate(date);
   setSyncBar('', true);
 
-  // merge into local S for display
-  PROPS.forEach(p=>{
-    if(allData[p.id]){ S[p.id]=allData[p.id]; }
-  });
-
-  const activePROPS=PROPS.filter(p=>!p.comingSoon);
+  const S=allData||{};
+  const activePROPS=PROPS.filter(p=>!p.comingSoon).map(p=>withRecord(p,S[p.id]));
   const sent=activePROPS.filter(p=>S[p.id]&&S[p.id].submitted).length;
   const totalAll=activePROPS.reduce((s,p)=>s+p.areas.reduce((ss,a)=>ss+a.items.length,0),0);
   const doneAll=activePROPS.reduce((s,p)=>s+p.areas.reduce((ss,a)=>ss+Object.values((S[p.id]&&S[p.id].checked&&S[p.id].checked[a.id])||{}).filter(Boolean).length,0),0);
@@ -1177,7 +2701,7 @@ async function renderHQ() {
     const hasMemo=ps.supply||ps.maint||ps.memo;
     return`<div class="prop-card">
       <div class="prop-card-hd" onclick="toggleHQCard(${pi})">
-        <span class="prop-card-name">${p.name}</span>
+        <span class="prop-card-name">${p.name}${p.legacy?"（旧版）":""}</span>
         ${ps.submitted?`<span class="sent-badge">${ps.submittedAt}　${ps.staffName||''}</span>`:''}
         <span class="badge ${bc}">${bt}</span>
         <span class="chev" id="hqchev-${pi}">▼</span>
@@ -1228,5 +2752,10 @@ document.getElementById('date-lbl').textContent=new Date().toLocaleDateString('j
 renderPropButtons();
 </script>
 
+<div id="incomplete-popup" style="display:none" role="dialog" aria-modal="true" aria-labelledby="incomplete-count">
+<section><strong id="incomplete-count"></strong>
+<textarea rows="3" id="incomplete-reason" placeholder="未完了の理由を入力してください"></textarea>
+<button onclick="closeIncompletePopup()">戻って確認</button>
+<button onclick="submitWithReason()">理由を添えて送信</button></section></div>
 </body>
 </html>
