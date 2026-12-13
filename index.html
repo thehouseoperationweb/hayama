@@ -172,6 +172,22 @@ input[type="text"]:focus, input[type="date"]:focus { border-color:var(--accent);
 .hot-guide strong{font-size:16px;text-wrap:balance}
 .hot-guide{padding:12px}
 .hot-compare figcaption{font-size:12px}
+[hidden]{display:none!important}
+#board{font-size:14px;line-height:1.65;white-space:normal;overflow-wrap:anywhere}
+#board-body{white-space:pre-wrap;margin:5px 0;color:#352a14}
+#board-foot{font-size:12px}
+.hq-editor{border:1px solid var(--border);background:var(--surface);border-radius:14px;padding:14px;margin:0 0 12px}
+.hq-editor summary{font-weight:700;color:var(--accent);cursor:pointer;font-size:15px}
+.hq-editor p{font-size:12px;line-height:1.6;margin:9px 0;color:var(--text2)}
+.hq-editor select,#hq-draft{font-size:16px;width:100%;border:1px solid var(--border);border-radius:10px;padding:10px;background:white;color:var(--text);margin:4px 0}
+.hq-actions,.required-row{display:flex;align-items:center;gap:7px}
+.hq-actions button{cursor:pointer;border:1px solid var(--border);border-radius:10px;font:inherit;font-size:13px;font-weight:700;padding:12px;background:white}
+.hq-actions button:disabled{opacity:.45;cursor:default}
+#hq-publish{flex:1;background:var(--accent);color:white}
+#hq-clear{color:#a22820}
+.required-row{justify-content:space-between;background:#e6f1eb;color:#204f3e;font-size:13px;border-radius:10px;padding:10px 12px;margin-bottom:12px;flex-wrap:wrap}
+#area-count,#report-state{font-size:12px;font-weight:600;color:var(--accent);margin:8px 0}
+#to-report{margin-top:12px}
 </style>
 </head>
 <body>
@@ -268,6 +284,7 @@ input[type="text"]:focus, input[type="date"]:focus { border-color:var(--accent);
           <span style="font-size:13px;color:var(--text2);flex:1;" id="staff-info-bar">　</span>
           <button onclick="resetStart()" style="font-size:11px;color:var(--text3);background:none;border:none;cursor:pointer;padding:2px 6px;">変更</button>
         </div>
+        <aside hidden id="board" class="notice"><b>本部からの特記事項</b><div id="board-body"></div><div id="board-foot">詳細は小林へ確認ください。</div></aside>
         <div class="sub-nav">
           <button class="sub-btn active" onclick="staffNav('check')">✅ チェック</button>
           <button class="sub-btn" onclick="staffNav('issues')">🚩 要確認</button>
@@ -275,12 +292,15 @@ input[type="text"]:focus, input[type="date"]:focus { border-color:var(--accent);
           <button class="sub-btn" onclick="staffNav('trouble')">🔧 トラブル</button>
         </div>
         <div id="spage-check" class="page active">
+          <div class="required-row"><b id="overall"></b><span id="remaining"></span></div>
           <div class="area-row" id="area-row"></div>
-          <div class="prog-row">
+          <div id="area-count"></div><div class="prog-row">
             <div class="prog-bar-wrap"><div class="prog-bar-fill" id="prog-fill" style="width:0%"></div></div>
             <div class="prog-label" id="prog-lbl">0 / 0</div>
           </div>
           <div id="check-items"></div>
+          <button class="submit-btn" hidden id="to-report" onclick="staffNav('submit')">本部へ清掃完了報告 →</button>
+          <div id="report-state"></div>
         </div>
         <div id="spage-issues" class="page"><div id="issues-content"></div></div>
         <div id="spage-submit" class="page">
@@ -313,7 +333,16 @@ input[type="text"]:focus, input[type="date"]:focus { border-color:var(--accent);
 
     <!-- HQ MODE -->
     <div id="mode-hq" class="page">
-      <div class="sync-bar" id="hq-sync-bar"></div>
+      <details class="hq-editor">
+      <summary>本部からの特記事項</summary>
+      <p>施設ごとに1件、削除するまで毎日表示されます。下の日付フィルターとは連動しません。</p>
+      <select id="hq-pick" aria-label="連絡先の施設"><option value="">施設を選択してください</option></select>
+      <textarea id="hq-draft" class="txt-area" rows="4" aria-label="特記事項" placeholder="この施設のスタッフへの連絡を入力"></textarea>
+      <p>末尾に「詳細は小林へ確認ください。」が自動で入ります。</p>
+      <div class="hq-actions"><button id="hq-publish">掲載する</button><button id="hq-clear">削除</button><button id="hq-reload">再読込</button></div>
+      <p role="status" id="hq-status"></p>
+    </details>
+    <div class="sync-bar" id="hq-sync-bar"></div>
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
         <div style="font-size:12px;color:var(--text2);">日付でフィルター</div>
         <input type="date" id="hq-date-filter" style="font-size:13px;padding:5px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font-family:inherit;" onchange="renderHQ()">
@@ -334,7 +363,7 @@ input[type="text"]:focus, input[type="date"]:focus { border-color:var(--accent);
 </script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
-import { getDatabase, ref, set, get, onValue } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+import { getDatabase, ref, set, get, onValue, runTransaction } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 
 const firebaseApp = initializeApp({
   apiKey: "AIzaSyDMIeH-2j1fCE2i1J4UsqUdMxWtdc7alkk",
@@ -352,6 +381,11 @@ window._fbReady = true;
 window._dbRef = (path) => ref(_db, path);
 window._dbSet = (path, data) => set(ref(_db, path), data);
 window._dbGet = (path) => get(ref(_db, path));
+window.watchHQ=(path,fn,error)=>onValue(ref(_db,path),fn,error);
+window.writeHQ=(path,old,next)=>runTransaction(ref(_db,path),v=>{
+ if((v?.revision??null)===old)return next;
+ return undefined;
+},{applyLocally:false});
 window.dispatchEvent(new CustomEvent('firebaseReady'));
 </script>
 <script>
@@ -1930,9 +1964,10 @@ function requiredStats(p,ps){
  });
  return {total,done};
 }
+const importantByArea={"n26_beach_0": [0, 1, 2, 3, 4], "n26_beach_5": [2, 3], "n26_beach_7": [5], "n26_beach_11": [0, 1, 2, 5], "n26_house_0": [0, 1, 2, 3, 4], "n26_house_2": [6], "n26_house_3": [1, 4], "n26_house_4": [2, 3, 4], "n26_house_10": [0, 1, 2, 5], "n26_jogashima_0": [0, 1, 2, 3, 4], "n26_jogashima_1": [4, 6], "n26_jogashima_3": [1, 2, 3, 4, 5, 6], "n26_jogashima_6": [7], "n26_jogashima_10": [0, 1, 3], "n26_koajiro_bed_0": [0, 1, 2, 3, 4, 5], "n26_koajiro_bed_2": [6, 8], "n26_koajiro_bed_3": [2, 3], "n26_koajiro_bed_4": [3, 7], "n26_koajiro_bed_6": [6], "n26_koajiro_bed_8": [3], "n26_koajiro_shower_0": [0, 1, 2, 3, 4, 5], "n26_koajiro_shower_2": [11, 12], "n26_koajiro_shower_3": [1, 2, 3], "n26_koajiro_shower_4": [7, 13], "n26_koajiro_shower_7": [0, 1, 3, 6], "n26_koajiro_shower_8": [3], "n26_koajiro_pool_0": [0, 1, 2, 3, 4, 5, 6, 7], "n26_koajiro_pool_2": [10, 14], "n26_koajiro_pool_3": [1, 2, 3, 4, 5], "n26_koajiro_pool_4": [7], "n26_koajiro_pool_5": [2, 4], "n26_koajiro_pool_7": [1, 3, 11], "n26_koajiro_pool_8": [0], "n26_koajiro_pool_9": [0, 1, 5], "n26_koajiro_pool_10": [2], "n26_moroso_0": [0, 1, 2, 3, 4, 5, 6], "n26_moroso_2": [6], "n26_moroso_3": [1, 2], "n26_moroso_4": [2, 3, 4, 5], "n26_moroso_5": [9], "n26_moroso_6": [4], "n26_moroso_8": [8], "n26_moroso_9": [1, 5], "n26_moroso_10": [1]};
 function rowLabel(a,i,text){
+ if(importantByArea[a.id]?.includes(i)||a.name==='全体/はじめに'||a.id.endsWith('_extra')||text.startsWith('給湯器の残湯量ゲージ'))text='<span class="first-check">'+text+'</span>';
  if(!a.optional)return text;
- if(a.name==='全体 / はじめにチェック')text='<span class="first-check">'+text+'</span>';
  return (a.optional.includes(i)?'<span class="opt">任意</span> ':'')+(a.photo.includes(i)?'📷 ':'')+text;
 }
 // ===== State =====
@@ -2034,6 +2069,7 @@ async function startChecklist() {
     setSyncBar('');
   }
   curArea=P().areas[0].id;
+  showBoard(curProp);
   // Ensure all areas are initialized
   P(curProp).areas.forEach(a => {
     if (!S[curProp].checked) S[curProp].checked = {};
@@ -2067,6 +2103,7 @@ async function startChecklist() {
 }
 
 function resetStart() {
+  showBoard(null);
   if(autoSaveTimer){clearTimeout(autoSaveTimer);autoSaveTimer=null;if(staffDate && !S[curProp].submitted) fbSave(curProp).catch(()=>setSyncBar("保存失敗"));}
   document.getElementById('sscreen-start').classList.add('active');
   document.getElementById('sscreen-check').style.display = 'none';
@@ -2108,6 +2145,7 @@ async function selectProp(id) {
   // 施設タブはチェックリスト開始後は切り替え不可
   if (document.getElementById('sscreen-check').style.display === 'block') return;
   curProp = id;
+  showBoard(id);
   curArea = P(id).areas[0].id;
   // Ensure state is initialized
   if (!S[id]) initState(id);
@@ -2184,10 +2222,11 @@ function renderCheck() {
   if(!S[curProp].checked[area.id]) S[curProp].checked[area.id]={};
   if(!S[curProp].flagged[area.id]) S[curProp].flagged[area.id]={};
   curArea = area.id;
+  progressHQ(prop,area);
   const done = Object.values(S[curProp].checked[curArea]||{}).filter(Boolean).length;
   const total = area.items.length;
   document.getElementById('prog-fill').style.width = Math.round(done/total*100)+'%';
-  document.getElementById('prog-lbl').textContent = done+' / '+total+' 完了';
+  document.getElementById('prog-lbl').textContent = '任意含む '+done+' / '+total;
   if (prop.notice) {
     document.getElementById('check-items').innerHTML =
       `<div class="notice">${prop.notice}</div>` +
@@ -2740,6 +2779,89 @@ function toggleHQCard(idx){
   document.getElementById('hqchev-'+idx).classList.toggle('open');
 }
 window.toggleHQCard=toggleHQCard;
+
+// Facility notices are kept separately from dated cleaning records.
+const elHQ=id=>document.getElementById(id);
+const notePath=id=>'cleaning/notices_v1/'+id;
+let stopBoard=null, boardToken=0;
+function showBoard(pid){
+ if(stopBoard)stopBoard();
+ stopBoard=null;
+ const box=elHQ('board'),body=elHQ('board-body'),foot=elHQ('board-foot');
+ const token=++boardToken;
+ box.hidden=!pid;
+ if(!pid)return;
+ body.textContent='読み込み中…';
+ foot.hidden=true;
+ const fail=()=>{if(token===boardToken){box.hidden=false;body.textContent='連絡事項を取得できません。詳細は小林へ確認ください。';foot.hidden=true;}};
+ const watch=()=>{
+  if(token!==boardToken)return;
+  try{stopBoard=window.watchHQ(notePath(pid),snap=>{
+   if(token!==boardToken)return;
+   const msg=snap.val()?.text;
+   box.hidden=typeof msg!=='string'||!msg.trim();
+   body.textContent=box.hidden?'':msg;
+   foot.hidden=box.hidden;
+  },fail)}catch(e){fail()}
+ };
+ if(window.watchHQ)watch();else{window.addEventListener('firebaseReady',watch,{once:true});fail()}
+}
+const pick=elHQ('hq-pick'),draft=elHQ('hq-draft'),statusHQ=elHQ('hq-status'),publish=elHQ('hq-publish'),clearHQ=elHQ('hq-clear');
+for(const p of PROPS.filter(p=>!p.comingSoon))pick.add(new Option(p.name,p.id));
+let selectedHQ='',savedText='',revision=null,readSeq=0;
+function lockHQ(busy){
+ draft.disabled=busy||!selectedHQ;pick.disabled=busy;
+ publish.disabled=busy||!selectedHQ||!draft.value.trim()||draft.value.trim()===savedText;
+ clearHQ.disabled=busy||!savedText;
+ elHQ('hq-reload').disabled=busy||!selectedHQ;
+}
+function hqStatus(msg,bad=false){statusHQ.textContent=msg;statusHQ.style.color=bad?'#a72020':'var(--accent)'}
+async function loadHQ(){
+ if(draft.value!==savedText&&!confirm('編集中の文章を破棄しますか？')){pick.value=selectedHQ;return}
+ selectedHQ=pick.value;
+ const seq=++readSeq;
+ savedText=draft.value='';revision=null;
+ if(!selectedHQ){lockHQ(false);hqStatus('');return}
+ lockHQ(true);hqStatus('読み込み中…');
+ try{
+  const snap=await window._dbGet(notePath(selectedHQ));
+  if(seq!==readSeq)return;
+  const data=snap.val();
+  savedText=draft.value=data?.text||'';revision=data?.revision||null;
+  lockHQ(false);hqStatus(savedText?'掲載中です。上書きすると全員の表示が変わります。':'現在、掲載中の連絡はありません。');
+ }catch(e){lockHQ(false);draft.disabled=publish.disabled=clearHQ.disabled=true;hqStatus('読み込めませんでした。再読込してください。',true)}
+}
+async function publishHQ(remove){
+ const text=remove?'':draft.value.trim();
+ if(!selectedHQ||(!remove&&!text)||draft.disabled)return;
+ if(!confirm(pick.selectedOptions[0].text+' の連絡を'+(remove?'削除':'掲載')+'しますか？'))return;
+ lockHQ(true);hqStatus('保存中…');
+ try{
+  const rev=Date.now()+'-'+Math.random().toString(36).slice(2);
+  const before=await window._dbGet(notePath(selectedHQ));
+  const result=(before.val()?.revision??null)!==revision?{committed:false}:await window.writeHQ(notePath(selectedHQ),revision,text?{text,revision:rev}:null);
+  if(!result.committed){
+   lockHQ(false);draft.disabled=publish.disabled=clearHQ.disabled=true;
+   hqStatus('ほかの端末で内容が変わりました。下書きをコピーし、再読込してください。',true);return;
+  }
+  savedText=draft.value=text;revision=text?rev:null;
+  lockHQ(false);hqStatus(remove?'削除しました。':'掲載しました。');
+ }catch(e){lockHQ(false);hqStatus('保存できませんでした。接続と書き込み権限をご確認ください。',true)}
+}
+pick.onchange=loadHQ;draft.oninput=()=>lockHQ(false);
+elHQ('hq-reload').onclick=loadHQ;
+publish.onclick=()=>publishHQ(false);clearHQ.onclick=()=>publishHQ(true);
+lockHQ(false);
+function progressHQ(prop,area){
+ const ps=S[prop.id],all=requiredStats(prop,ps),one=requiredStats({areas:[area]},ps);
+ const n=all.total-all.done;
+ elHQ('overall').textContent='施設の必須項目　'+all.done+' / '+all.total+' 件';
+ elHQ('remaining').textContent=n?'残り '+n+' 件':'必須項目 完了';
+ elHQ('area-count').textContent=one.total?'このエリアの必須　'+one.done+' / '+one.total:'このエリアはすべて任意';
+ const btn=elHQ('to-report');
+ btn.hidden=!!n||!!ps.submitted;
+ elHQ('report-state').textContent=ps.submitted?'報告済み　'+(ps.submittedAt||''):'';
+}
 
 // ===== Window exports =====
 window.selectStartProp = selectStartProp;
