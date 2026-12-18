@@ -411,10 +411,20 @@ window._dbRef = (path) => ref(_db, path);
 window._dbSet = (path, data) => set(ref(_db, path), data);
 window._dbGet = (path) => get(ref(_db, path));
 window.watchHQ=(path,fn,error)=>onValue(ref(_db,path),fn,error);
-window.writeHQ=(path,old,next)=>runTransaction(ref(_db,path),v=>{
- if((v?.revision??null)===old)return next;
- return undefined;
-},{applyLocally:false});
+window.writeHQ=async(path,old,oldText,next)=>{
+ const target=ref(_db,path);
+ // Keep the current record in the local transaction cache until the server responds.
+ let stop;
+ try{
+  await new Promise((resolve,reject)=>{
+   stop=onValue(target,resolve,reject);
+  });
+  return await runTransaction(target,current=>{
+   if((current?.revision??null)!==old||(current?.text??'')!==oldText)return undefined;
+   return next;
+  },{applyLocally:false});
+ }finally{stop?.()}
+};
 window.dispatchEvent(new CustomEvent('firebaseReady'));
 </script>
 <script>
@@ -2890,14 +2900,14 @@ async function loadHQ(){
  draft.placeholder=common?'全施設のスタッフへの連絡を入力':'この施設のスタッフへの連絡を入力';
  elHQ('hq-hint').textContent=common?'「＜全施設共通＞」の見出しが自動で入ります。施設別の連絡はそのまま残ります。':'施設別の連絡には「詳細は小林へ確認ください。」が自動で入ります。';
  const seq=++readSeq;
- savedText=draft.value='';revision=null;
+ draft.readOnly=false;savedText=draft.value='';revision=null;
  if(!selectedHQ){lockHQ(false);hqStatus('');return}
  lockHQ(true);hqStatus('読み込み中…');
  try{
   const snap=await window._dbGet(notePath(selectedHQ));
   if(seq!==readSeq)return;
   const data=snap.val();
-  savedText=draft.value=data?.text||'';revision=data?.revision||null;
+  savedText=draft.value=data?.text||'';revision=data?.revision??null;
   if(common&&!data){
    draft.value=commonDraft;lockHQ(false);hqStatus('下書きです。内容を確認して「掲載する」を押してください。');return
   }
@@ -2911,17 +2921,25 @@ async function publishHQ(remove){
  lockHQ(true);hqStatus('保存中…');
  try{
   const rev=Date.now()+'-'+Math.random().toString(36).slice(2);
-  const before=await window._dbGet(notePath(selectedHQ));
-  const result=(before.val()?.revision??null)!==revision?{committed:false}:await window.writeHQ(notePath(selectedHQ),revision,(text||selectedHQ==="all")?{text,revision:rev}:null);
+  const next=(text||selectedHQ==='all')?{text,revision:rev}:null;
+  const result=await window.writeHQ(notePath(selectedHQ),revision,savedText,next);
   if(!result.committed){
-   lockHQ(false);draft.disabled=publish.disabled=clearHQ.disabled=true;
-   hqStatus('ほかの端末で内容が変わりました。下書きをコピーし、再読込してください。',true);return;
+   lockHQ(false);publish.disabled=clearHQ.disabled=true;
+   draft.readOnly=true;
+   hqStatus('掲載内容が変わったため保存していません。下書きをコピーしてから「再読込」で最新版を確認してください。',true);return;
   }
-  savedText=draft.value=text;revision=(text||selectedHQ==="all")?rev:null;
-  lockHQ(false);hqStatus(remove?'削除しました。':'掲載しました。');
- }catch(e){lockHQ(false);hqStatus('保存できませんでした。接続と書き込み権限をご確認ください。',true)}
+  const confirmed=result.snapshot.val();
+  if(next===null?confirmed!==null:confirmed?.revision!==rev||confirmed?.text!==text){
+   lockHQ(false);hqStatus('保存結果を確認できません。下書きをコピーしてから再読込してください。',true);return;
+  }
+  savedText=draft.value=text;revision=next?.revision??null;
+  lockHQ(false);hqStatus(remove?'削除しました。':'掲載しました（保存確認済み）。');
+ }catch(e){lockHQ(false);hqStatus('保存できませんでした。下書きは残っています。接続と書き込み権限をご確認ください。',true)}
 }
-pick.onchange=loadHQ;draft.oninput=()=>lockHQ(false);
+pick.onchange=loadHQ;draft.oninput=()=>{
+ lockHQ(false);
+ hqStatus(draft.value.trim()===savedText?'変更はありません。':draft.value.trim()?'未保存の変更があります。「掲載する」を押してください。':'未保存です。掲載を取り下げる場合は「削除」を押してください。');
+};
 elHQ('hq-reload').onclick=loadHQ;
 publish.onclick=()=>publishHQ(false);clearHQ.onclick=()=>publishHQ(true);
 lockHQ(false);
